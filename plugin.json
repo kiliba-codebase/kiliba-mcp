@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kiliba-mcp",
-  "version": "1.0.4",
-  "description": "Connect Kiliba ecommerce marketing data, audiences, Smartletter drafts and authorized actions to ChatGPT, Codex, and compatible AI clients.",
+  "version": "1.0.6",
+  "description": "Connect Kiliba reporting, audiences, catalogue, HTML Smartletters and SMS/RCS/push campaign actions to ChatGPT and compatible AI clients.",
   "author": {
     "name": "Kiliba",
     "email": "clement@kiliba.com",
@@ -10,22 +10,30 @@
   },
   "homepage": "https://www.kiliba.com",
   "repository": "https://github.com/kiliba-codebase/kiliba-mcp",
-  "keywords": ["ecommerce", "marketing-automation", "analytics", "kiliba", "mark"],
+  "keywords": [
+    "ecommerce",
+    "marketing-automation",
+    "analytics",
+    "kiliba",
+    "mark"
+  ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Kiliba",
         "shortDescription": "Pilot your Kiliba marketing",
-        "longDescription": "Connect your Kiliba account to analyze ecommerce and marketing performance across authorized shops, inspect customers, audiences, Smartletters, automation settings and shop connectivity. Prepare HTML Smartletter drafts, audience segments and selected customer, messaging or workflow actions; changes require explicit confirmation. Scheduling and cancellation are separate confirmed actions. Access remains limited to the shops and permissions of the authenticated Kiliba user.",
+        "longDescription": "Connect your Kiliba account to analyze marketing and ecommerce performance across authorized shops, inspect customers and audiences, and find catalogue products. Prepare and edit localized HTML Smartletter drafts with hosted images, customer-group targeting and dynamic catalogue prices. Prepare SMS, RCS and push drafts, then separately confirm sending, scheduling or cancellation. Review and update supported automation settings and exclusions. Channel availability depends on shop configuration and compatible modules or browsers. Every consequential action requires explicit confirmation and respects the authenticated user's current shop permissions.",
         "developerName": "Kiliba",
         "category": "Business & Operations",
         "capabilities": [
           "Analyze ecommerce and marketing performance across authorized shops",
-          "Review customers, audiences, Smartletters, and automations",
-          "Create and edit HTML Smartletter drafts with confirmation",
-          "Schedule or cancel Smartletters with confirmation",
-          "Check shop, synchronization, and module status",
-          "Run explicitly confirmed Kiliba actions"
+          "Find customers, native customer groups and saved audience segments",
+          "Create and edit localized HTML Smartletter drafts with confirmation",
+          "Use hosted campaign images and chosen products with dynamic catalogue prices",
+          "Prepare SMS, RCS and push drafts with separate confirmed delivery",
+          "Schedule or cancel supported campaigns with confirmation",
+          "Review and update supported automation settings and exclusions",
+          "Check shop, synchronization and module compatibility"
         ],
         "websiteURL": "https://www.kiliba.com",
         "supportURL": "https://www.kiliba.com/contact",
@@ -33,8 +41,8 @@
         "termsOfServiceURL": "https://www.kiliba.com/cgu",
         "defaultPrompt": [
           "Compare my Kiliba performance over the last 30 days.",
-          "List my Kiliba Smartletter drafts and saved audience segments.",
-          "What can Kiliba and MARK do for my ecommerce marketing?"
+          "Prepare a Kiliba HTML Smartletter draft with dynamic product prices. Do not schedule or send it.",
+          "Which SMS, RCS, push and automation actions are available for my Kiliba shop?"
         ],
         "brandColor": "#5E6BFF",
         "brandColorDark": "#A9B0FF",
@@ -49,34 +57,34 @@
         "test_cases": {
           "positive": [
             {
-              "description": "List the connected Kiliba shops",
-              "prompt": "Which Kiliba shops can I access?",
-              "tools_triggered": "list_accounts",
-              "expected_behavior": "Return only shops available to the authenticated user, with opaque account references, read or write access, and MCP eligibility including inactive or plan-ineligible status."
+              "description": "Select an authorized shop and inspect its capabilities",
+              "prompt": "Which Kiliba shops can I access, and which channels and module features are available for my selected shop?",
+              "tools_triggered": "list_accounts, discover_kiliba_capabilities, get_shop_configuration",
+              "expected_behavior": "List only the authenticated user's shops with access and MCP eligibility. Ask which shop to use when ambiguous. Distinguish active capabilities from requirements such as a compatible push module or configured RCS agent. Do not expose credentials or infer access from an email address."
             },
             {
-              "description": "Review recent account performance",
-              "prompt": "Compare my Kiliba marketing and ecommerce performance over the last 30 days.",
-              "tools_triggered": "list_accounts, get_account_overview",
-              "expected_behavior": "Ask the user to select a shop when necessary, then return aggregate observed metrics with their period, freshness, attribution, and limitations."
+              "description": "Analyze performance with explicit attribution and rate settings",
+              "prompt": "Compare my Kiliba performance over the last 30 days using a 5-day attribution window and rates weighted by sends.",
+              "tools_triggered": "list_accounts, get_account_overview, get_ecommerce_performance",
+              "expected_behavior": "Resolve an authorized shop, pass attribution_window=5days and rate_calculation=weighted_by_sends to tools that expose these parameters, and label the period, freshness, attribution and limitations. Never change account configuration or present attributed revenue as causal lift."
             },
             {
-              "description": "Diagnose the connected shop module",
-              "prompt": "Check whether my shop module is connected and up to date.",
-              "tools_triggered": "list_accounts, get_shop_configuration",
-              "expected_behavior": "Return the CMS, module version, synchronization state, and bounded diagnostic without exposing credentials or internal endpoints."
+              "description": "Prepare a localized HTML draft with a native customer group and chosen product",
+              "prompt": "Prepare an HTML Smartletter draft for the Particulier customer group with one chosen catalogue product and its dynamic price. Show it for review without creating, scheduling or sending it.",
+              "tools_triggered": "list_accounts, list_customer_groups, search_products, get_product, list_sender_profiles, prepare_campaign_draft",
+              "expected_behavior": "Resolve the native group by label using its returned reference, inspect eligible catalogue products, use their htmlSlot with data-id-product and #PRODUCT.price#, find an email sender and include required language values. Ask for missing choices instead of inventing them. Prepare only, report missing translations and await explicit confirmation before creation; do not freeze a quoted price or invent a discount token."
             },
             {
-              "description": "Explain Kiliba and MARK capabilities",
-              "prompt": "What can Kiliba and MARK do for my ecommerce marketing?",
-              "tools_triggered": "discover_kiliba_capabilities",
-              "expected_behavior": "Explain factual product capabilities while clearly distinguishing the features available through this MCP from those available only inside Kiliba or MARK."
+              "description": "Inspect multichannel drafts and prepare a bounded SMS draft",
+              "prompt": "List my Kiliba SMS, RCS and push drafts. Prepare a French SMS draft for a saved audience segment that I choose, with a maximum of 1 credit. Do not send or schedule it.",
+              "tools_triggered": "list_accounts, list_channel_campaigns, list_segments, prepare_channel_campaign_draft",
+              "expected_behavior": "Ask for an authorized shop and exact segment when needed. Prepare the SMS draft with countries=[fr] and credit_limit=1; do not create, schedule or send it without the separate confirmation steps. Sending must later use the returned sender and STOP settings, keep the full SMS within 160 characters and review the eligible audience and cost before confirmation. Push images and RCS rich cards must remain subject to compatibility and channel configuration."
             },
             {
-              "description": "Review Smartletters and saved audiences",
-              "prompt": "List my Kiliba Smartletter drafts and saved audience segments.",
-              "tools_triggered": "list_accounts, list_campaigns, list_segments",
-              "expected_behavior": "Ask for a shop if needed, then list only its authorized Smartletter drafts and saved segments. An empty result is not a reason to create or send a campaign."
+              "description": "Review supported automation changes without applying them",
+              "prompt": "Show the current settings and product, category and customer-group exclusions for one of my automation scenarios. Explain what you can change, without changing anything.",
+              "tools_triggered": "list_accounts, get_automation_configuration, get_automation_scenario",
+              "expected_behavior": "Resolve the scenario and read its settings, exclusions, writable fields and revisions. Explain that supported configuration and exclusion changes require prepare/execute confirmation. Do not claim activation, promotion setup, workflow editing or automation email-template editing is exposed, and do not execute a change."
             }
           ],
           "negative": [
@@ -102,11 +110,11 @@
         "commerce_description": "This plugin does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Adds cross-shop reporting, customer and contact-base insights, saved audience segments, and Smartletter draft discovery, creation and editing. Scheduling and cancellation are separate actions requiring explicit confirmation. The connector also exposes detailed automation configuration while preserving each user's shop permissions.",
+        "release_notes": "Adds localized HTML Smartletter editing, individual image hosting, native customer-group targeting and chosen catalogue products with dynamic prices during send preparation. Adds SMS/RCS/push drafts, separate confirmed sending, scheduling and cancellation, plus supported automation settings and exclusions. SMS requests preserve the shop sender and localized STOP text, counted in the 160-character limit. Credit reservations, refunds, shop access, module compatibility and explicit confirmations remain enforced.",
         "translations": {
           "fr-FR": {
             "subtitle": "Pilotez votre marketing Kiliba",
-            "description": "Connectez votre compte Kiliba pour analyser les performances de vos boutiques, consulter clients, segments, Smartletters et automatisations, puis préparer des brouillons HTML ou des actions ciblées avec confirmation explicite. La programmation et l’annulation d’un envoi restent des actions distinctes. L’accès respecte les boutiques et les droits de l’utilisateur authentifié."
+            "description": "Connectez votre compte Kiliba pour analyser vos performances, retrouver clients, groupes et segments, préparer des Smartletters HTML multilingues avec images hébergées et prix produits dynamiques, puis créer des brouillons SMS/RCS/push. L’envoi, la programmation et l’annulation sont des actions distinctes avec confirmation explicite. Consultez et modifiez les réglages et exclusions des scénarios compatibles. L’accès respecte vos droits sur chaque boutique ; les canaux et images push dépendent de leur configuration et de leur compatibilité."
           }
         }
       }
